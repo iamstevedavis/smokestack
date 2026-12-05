@@ -84,6 +84,23 @@ def test_static_assets_are_served(app):
     assert "javascript" in sw.headers["content-type"]
 
 
+def test_static_assets_are_revalidated_after_an_upgrade(app):
+    """The shell's script and styles must not be reused without asking, or
+    an upgraded bridge runs the new page with the old script (#98)."""
+    with TestClient(app) as client:
+        js = client.get("/static/app.js")
+        css = client.get("/static/app.css")
+        icon = client.get("/static/icons/icon.svg")
+        again = client.get(
+            "/static/app.js", headers={"If-None-Match": js.headers["etag"]}
+        )
+
+    for response in (js, css, icon):
+        assert response.headers["cache-control"] == "no-cache"
+    assert again.status_code == 304
+    assert again.headers["cache-control"] == "no-cache"
+
+
 def test_manifest_is_installable_and_icons_exist(app):
     with TestClient(app) as client:
         response = client.get("/manifest.webmanifest")

@@ -16,6 +16,20 @@ _NO_STORE = {"Cache-Control": "no-store"}
 _READ_METHODS = ["GET", "HEAD"]
 
 
+class _RevalidatedStaticFiles(StaticFiles):
+    """Static files the browser must revalidate on every load.
+
+    Without a Cache-Control header the browser may reuse its copy for a
+    heuristic while, so an upgraded bridge could run the new index.html with
+    the old app.js. Revalidating costs a 304 when nothing changed.
+    """
+
+    def file_response(self, *args, **kwargs):  # type: ignore[no-untyped-def]
+        response = super().file_response(*args, **kwargs)
+        response.headers.update(_NO_CACHE)
+        return response
+
+
 def mount_dashboard(app: FastAPI) -> None:
     """Serve the dashboard at `/`, leaving `/api/*` and `/docs` untouched."""
 
@@ -49,4 +63,6 @@ def mount_dashboard(app: FastAPI) -> None:
             STATIC_DIR / "login.html", media_type="text/html", headers=_NO_STORE
         )
 
-    app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+    app.mount(
+        "/static", _RevalidatedStaticFiles(directory=STATIC_DIR), name="static"
+    )
