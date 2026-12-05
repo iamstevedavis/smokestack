@@ -207,6 +207,9 @@ app at hand to recover.
 - Unknowns 1 and 2 still need one deliberate test each at the grill, with the
   vendor app at hand. They send `PB.SetWifiCredentials` and `Sys.Reboot`, so
   they wait for the owner's approval of the WiFi move's commands.
+  `scripts/wifi_move_check.py` runs both: it moves the grill to a test
+  network without saving, watches the station for 60 s, restarts the module
+  and checks it is back on the original network (restoring it if not).
 
 ## Decisions for the owner
 
