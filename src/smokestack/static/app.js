@@ -1315,9 +1315,11 @@
     $("controls-pending").hidden = !s.pending_password_change;
     section.querySelectorAll("[data-control]").forEach((node) => { node.disabled = !live || busy; });
     // The bridge can't turn the grill on, so setting a temperature while it
-    // is off would do nothing (#82).
+    // is off would do nothing (#82), and turning it off again sends nothing:
+    // the bridge answers "already off" from this same state (#97).
     const off = state.fields.moduleIsOn === false;
     section.querySelectorAll("[data-temp-control]").forEach((node) => { node.disabled = !live || busy || off; });
+    $("control-off").disabled = !live || busy || off;
     $("control-temp-hint").hidden = !off || !live;
     // The unit can only be switched while the grill is off (#58).
     section.querySelectorAll("[data-unit-target]").forEach((node) => {

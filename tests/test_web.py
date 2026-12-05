@@ -198,12 +198,25 @@ def test_dashboard_disables_set_temperature_while_the_grill_is_off(app):
         js = client.get("/static/app.js").text
 
     assert 'id="control-temp-hint"' in html
-    assert "Turn the grill on at the grill to set its temperature." in html
+    assert "The grill is off. Turn it on at the grill to set its temperature." in html
     # The input, both stepper buttons and Set, not the other controls.
     assert html.count("data-temp-control") == 4
     controls = js.split("function renderControls()", 1)[1].split("\n  }\n", 1)[0]
     assert "data-temp-control" in controls
     assert "moduleIsOn === false" in controls
+
+
+def test_dashboard_disables_turn_off_while_the_grill_is_off(app):
+    """Turning off a grill that reports off sends nothing (#97)."""
+    with TestClient(app) as client:
+        js = client.get("/static/app.js").text
+
+    controls = js.split("function renderControls()", 1)[1].split("\n  }\n", 1)[0]
+    assert '$("control-off").disabled = !live || busy || off;' in controls
+    # Set after the general [data-control] pass, which would re-enable it.
+    assert controls.index('$("control-off").disabled') > controls.index(
+        'querySelectorAll("[data-control]")'
+    )
 
 
 def test_the_dashboard_can_change_the_grill_password(app):
