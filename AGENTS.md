@@ -29,9 +29,12 @@ PITBOSS_SOURCE=fake uvicorn smokestack.api:create_app --factory --reload
   unit while the grill is off, approved for #58), built as that spec says
   (#59), plus the grill password change in
   [`docs/specs/2026-10-20-grill-password-wifi.md`](docs/specs/2026-10-20-grill-password-wifi.md)
-  (#54). Never add any other command that writes to the grill, above all
-  power-on/ignition. The WiFi move (the rest of #54) needs its own approval
-  first.
+  (#54) and, from the same spec, the WiFi move's commands, approved on
+  2026-12-04 (#84): the loader scan (`PBL.StartWifiScan`,
+  `PBL.GetWifiScanStatus`), `PB.SetWifiCredentials` and `Config.Save`
+  without its own restart. The move is built once the spec's open unknowns
+  are answered at the grill. Never add any other command that writes to the
+  grill, above all power-on/ignition.
 - Don't push tags, create releases or bump the version unless asked. Releases
   follow [`docs/releasing.md`](docs/releasing.md).
 - Never commit secrets, `.env` files or grill passwords.
