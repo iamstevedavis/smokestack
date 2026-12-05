@@ -2640,7 +2640,7 @@
     }));
     panel.append(el("span", { className: "section-label", textContent: "Connection" }));
     const connection = el("div", { className: "settings-card" }, [sourceRow()]);
-    for (const name of ["host", "device_name", "ble_adapter"]) {
+    for (const name of ["host", "ble_proxy_host", "ble_proxy_key", "device_name", "ble_adapter"]) {
       const field = settings.fields[name];
       if (!field) continue;
       settings.placed.add(name);
@@ -2659,7 +2659,7 @@
     panel.append(advancedFor(["poll_seconds", "stale_after_seconds"]));
     panel.append(el("p", {
       className: "settings-note",
-      textContent: "Changing the source, address, Bluetooth name or adapter, or grill password reconnects the bridge.",
+      textContent: "Changing the source, address, Bluetooth name or adapter, proxy, or grill password reconnects the bridge.",
     }));
   }
 
