@@ -15,6 +15,8 @@ the data volume and override `.env`; see
 - `SMOKESTACK_ALERT_COOLDOWN_SECONDS` (default `0`): minimum gap before the same alert can fire again
 - `SMOKESTACK_ENABLE_CONTROL` (default `false`): lets signed-in dashboard users turn the grill off, set its temperature, switch its unit while it is off and restart its WiFi module. Off by default; it also needs the dashboard login switched on. There is no way to turn the grill on. See [Grill control](#grill-control).
 - `SMOKESTACK_BLE_ADAPTER` (default empty, the system default adapter): the Bluetooth adapter the `ble` source scans and connects with, e.g. `hci1`. The settings panel lists the host's adapters to pick from. See [Choosing the Bluetooth adapter](ble.md#choosing-the-bluetooth-adapter).
+- `SMOKESTACK_BLE_PROXY_HOST` (default empty): the ESPHome Bluetooth Proxy the `ble_proxy` source connects through, `host` or `host:port` (port 6053 by default). Required for that source. See [Through an ESPHome Bluetooth Proxy](ble.md#through-an-esphome-bluetooth-proxy).
+- `SMOKESTACK_BLE_PROXY_KEY` (default empty): the proxy's API encryption key, if its ESPHome config sets one. The settings panel never shows it back.
 
 ## Home Assistant (MQTT)
 
