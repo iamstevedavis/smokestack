@@ -33,6 +33,9 @@ FAULTS = frozenset(
         # the stream never drops; only the module's uptime shows it
         "reboot_keeps_session",
         "password_reply_lost",  # the password changed, but the reply never came
+        # the link drops after one more reading, as when a Bluetooth proxy
+        # or the grill goes away mid-session; the next session reads again
+        "link_drop",
     }
 )
 AMBIENT_TEMP = 70
@@ -110,8 +113,12 @@ class FakeGrillSource:
             self._down_until = None
             self._booted_at = self._clock()
         self.commands.open()
+        delivered = 0
         try:
             while True:
+                if "link_drop" in self.faults and delivered:
+                    self.faults.discard("link_drop")
+                    raise ConnectionError("the Bluetooth link dropped")
                 if self._drop_next:
                     self._drop_next = False
                     self._down_until = (
@@ -128,6 +135,7 @@ class FakeGrillSource:
                 else:
                     reading = self._reading()
                     self._tick += 1
+                    delivered += 1
                     yield reading
                 await self.commands.serve(self._run, self.interval_seconds)
         finally:

@@ -41,6 +41,8 @@ _SOURCE_MODULES = {
     "fake": (),
     "http": ("pytboss.http",),
     "ble": ("pytboss", "bleak"),
+    # The `ble-proxy` extra.
+    "ble_proxy": ("pytboss", "bleak_esphome"),
 }
 
 
@@ -106,6 +108,17 @@ def make_source(settings: Settings) -> Any:
             model=settings.model,
             device_name=settings.device_name,
             adapter=settings.ble_adapter,
+            password=settings.password,
+            poll_seconds=settings.poll_seconds,
+        )
+    if settings.source == "ble_proxy":
+        from smokestack.sources.pytboss_ble_proxy import PytbossBleProxySource
+
+        return PytbossBleProxySource(
+            model=settings.model,
+            device_name=settings.device_name,
+            proxy_host=settings.ble_proxy_host,
+            proxy_key=settings.ble_proxy_key,
             password=settings.password,
             poll_seconds=settings.poll_seconds,
         )

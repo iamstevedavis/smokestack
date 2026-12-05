@@ -24,6 +24,11 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+# PITBOSS_SOURCE=ble_proxy: Bluetooth through an ESPHome Bluetooth Proxy.
+# bleak-esphome 3 and later need bleak 3; the dependencies above cap bleak below 1.
+ble-proxy = [
+  "bleak-esphome>=2.16,<3",
+]
 mqtt = [
   "aiomqtt>=2,<3",
 ]

@@ -56,7 +56,10 @@ def test_dashboard_names_the_active_source_in_the_header(app):
     assert 'id="status"' in header and 'id="source-badge"' in header
     assert header.index('id="status"') < header.index('id="source-badge"')
     # The names people know, never the internal source ids.
-    assert 'const SOURCE_LABELS = { http: "WiFi", ble: "Bluetooth", fake: "Demo" };' in js
+    assert (
+        'const SOURCE_LABELS = { http: "WiFi", ble: "Bluetooth", '
+        'ble_proxy: "Bluetooth proxy", fake: "Demo" };'
+    ) in js
     assert 'setText($("source-text"), label)' in js
     assert 'parts.push("Source: " + sourceLabel(source))' in js
     # A connected source is the live one, so Save & apply shows the new
@@ -243,8 +246,11 @@ def test_settings_panel_only_shows_fields_that_apply(app):
     # adapter, Demo neither.
     assert "const SETTING_SOURCES = {" in js
     assert 'host: ["http"]' in js
-    assert 'device_name: ["ble"]' in js
+    assert 'device_name: ["ble", "ble_proxy"]' in js
     assert 'ble_adapter: ["ble"]' in js
+    assert 'ble_proxy_host: ["ble_proxy"]' in js
+    assert 'ble_proxy_key: ["ble_proxy"]' in js
+    assert 'ble_proxy_key: { label: "Proxy encryption key", type: "secret"' in js
     # The integration switches back the new settings.
     assert 'mqtt_enabled: { label: "Publish to Home Assistant", type: "bool"' in js
     assert 'ntfy_enabled: { label: "Send alerts", type: "bool"' in js
@@ -311,7 +317,10 @@ def test_settings_panel_handles_new_sources_and_cancelled_secrets(app):
 
     # Choosing a source that needs a host or name shows its fields first, then
     # saves the switch once that field is saved.
-    assert 'const SOURCE_REQUIRED = { http: "host", ble: "device_name" };' in js
+    assert (
+        'const SOURCE_REQUIRED = { http: ["host"], ble: ["device_name"], '
+        'ble_proxy: ["ble_proxy_host", "device_name"] };'
+    ) in js
     assert "function chooseSource(name)" in js
     assert "settings.draftSource = name" in js
     assert "settings.draftSource === value" in js
