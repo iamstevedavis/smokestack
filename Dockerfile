@@ -10,8 +10,10 @@ COPY src ./src
 
 # One image for WiFi and Bluetooth. Bluetooth needs no system packages: bleak
 # talks to the host's bluetoothd over the host's D-Bus socket, which
-# docker-compose.yml mounts, using the pure-Python dbus-fast.
-RUN python -m pip install --no-cache-dir ".[mqtt]"
+# docker-compose.yml mounts, using the pure-Python dbus-fast. The ble-proxy
+# extra reaches the grill through an ESPHome Bluetooth Proxy over the network
+# instead.
+RUN python -m pip install --no-cache-dir ".[mqtt,ble-proxy]"
 
 # The default user without compose; docker-compose.yml runs as `nobody` instead
 # (see docker/entrypoint.sh).

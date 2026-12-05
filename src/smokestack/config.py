@@ -23,6 +23,8 @@ class Settings:
     model: str = "PB850PS2"
     device_name: str = ""
     ble_adapter: str = ""
+    ble_proxy_host: str = ""
+    ble_proxy_key: str = ""
     host: str = ""
     password: str = ""
     db_path: Path = Path("data/smokestack.sqlite")
@@ -53,6 +55,8 @@ class Settings:
             model=os.getenv("PITBOSS_MODEL", "PB850PS2"),
             device_name=os.getenv("PITBOSS_DEVICE_NAME", ""),
             ble_adapter=os.getenv("SMOKESTACK_BLE_ADAPTER", ""),
+            ble_proxy_host=os.getenv("SMOKESTACK_BLE_PROXY_HOST", ""),
+            ble_proxy_key=os.getenv("SMOKESTACK_BLE_PROXY_KEY", ""),
             host=os.getenv("PITBOSS_HOST", ""),
             password=os.getenv("PITBOSS_PASSWORD", ""),
             db_path=Path(os.getenv("SMOKESTACK_DB", "data/smokestack.sqlite")),
@@ -94,6 +98,8 @@ EDITABLE_GROUPS: dict[str, tuple[str, ...]] = {
         "host",
         "device_name",
         "ble_adapter",
+        "ble_proxy_host",
+        "ble_proxy_key",
         "password",
         "poll_seconds",
         "stale_after_seconds",
@@ -121,7 +127,9 @@ EDITABLE_GROUPS: dict[str, tuple[str, ...]] = {
 }
 EDITABLE_FIELDS = frozenset(name for group in EDITABLE_GROUPS.values() for name in group)
 # Never sent back to the browser; the API only says whether they are set.
-SECRET_FIELDS = frozenset({"password", "mqtt_password", "ntfy_token"})
+SECRET_FIELDS = frozenset(
+    {"password", "ble_proxy_key", "mqtt_password", "ntfy_token"}
+)
 ENV_ONLY = (
     "SMOKESTACK_DB",
     "SMOKESTACK_PORT",

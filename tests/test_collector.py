@@ -275,3 +275,21 @@ async def test_state_hub_drops_oldest_snapshot_for_a_full_subscriber():
     assert queue.qsize() == queue.maxsize
     assert queue.get_nowait() is snapshots[1]
     hub.unsubscribe(queue)
+
+
+async def test_collector_reconnects_after_the_link_drops(tmp_path):
+    """A Bluetooth proxy (or the grill) going away mid-session ends the
+    stream with an error; the collector records it and reads again."""
+    source = FakeGrillSource(interval_seconds=0)
+    source.faults.add("link_drop")
+    collector, health, db = make_collector(tmp_path, source)
+
+    await run_until(
+        collector, lambda: health.reconnect_count == 1 and health.connected
+    )
+
+    assert health.last_error == "the Bluetooth link dropped"
+    assert "link_drop" not in source.faults
+    events = [e["event_type"] for e in db.list_health_events()]
+    assert events.count("connected") == 2
+    assert events.count("source_error") == 1

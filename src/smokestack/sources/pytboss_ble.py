@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import logging
 from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -78,6 +79,34 @@ class PytbossBleSource:
         self.validate()
         from pytboss import BleConnection, PitBoss
 
+        async with self._bluetooth():
+            device = await self._find_device()
+            if device is None:
+                raise RuntimeError(
+                    f"Pit Boss BLE device not found: {self.device_name}"
+                )
+
+            logger.info("Found %s (%s); connecting", self.device_name, device.address)
+            boss = PitBoss(BleConnection(device), self.model, password=self.password)
+            refresher = UptimeRefresher(self.uptime_refresh_seconds)
+            try:
+                # Inside the try so a failed connect still releases the BLE client.
+                await boss.start()
+                logger.info("Connected to %s", self.device_name)
+                self.commands.open()
+                while True:
+                    yield dict(await self._poll(boss, refresher))
+                    await self.commands.serve(
+                        lambda job: self._send(boss, job), self.poll_seconds
+                    )
+            finally:
+                self.commands.close()
+                logger.info("Disconnecting from %s", self.device_name)
+                await boss.stop()
+
+    @asynccontextmanager
+    async def _bluetooth(self) -> AsyncIterator[None]:
+        """Around a whole session: check the host's Bluetooth is reachable."""
         from smokestack.runtime import DEFAULT_SYSTEM_BUS, system_bus_reachable
 
         # Without this, bleak fails with a bare "[Errno 2] No such file or
@@ -89,27 +118,7 @@ class PytbossBleSource:
                 "bluetoothd running; in Docker, start docker-compose.yml, "
                 "which mounts /run/dbus."
             )
-        device = await self._find_device()
-        if device is None:
-            raise RuntimeError(f"Pit Boss BLE device not found: {self.device_name}")
-
-        logger.info("Found %s (%s); connecting", self.device_name, device.address)
-        boss = PitBoss(BleConnection(device), self.model, password=self.password)
-        refresher = UptimeRefresher(self.uptime_refresh_seconds)
-        try:
-            # Inside the try so a failed connect still releases the BLE client.
-            await boss.start()
-            logger.info("Connected to %s", self.device_name)
-            self.commands.open()
-            while True:
-                yield dict(await self._poll(boss, refresher))
-                await self.commands.serve(
-                    lambda job: self._send(boss, job), self.poll_seconds
-                )
-        finally:
-            self.commands.close()
-            logger.info("Disconnecting from %s", self.device_name)
-            await boss.stop()
+        yield
 
     async def _find_device(self) -> Any:
         """Scan for the grill, on `adapter` when one is set.

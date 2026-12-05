@@ -743,3 +743,20 @@ async def test_fake_unit_switch_keeps_setpoints_on_the_board_list(fahrenheit):
     assert after["grillSetTemp"] in source.accepted_setpoints(False)
     # The board's floored list maps each Celsius setpoint back to its own.
     assert back["grillSetTemp"] == fahrenheit
+
+
+def test_the_proxy_source_sends_exactly_what_the_ble_source_sends():
+    """ble_proxy changes the transport only: it inherits the command path
+    and the poll interval wait, and defines no commands of its own."""
+    from smokestack.sources import pytboss_ble_proxy
+    from smokestack.sources.pytboss_ble import PytbossBleSource
+    from smokestack.sources.pytboss_ble_proxy import PytbossBleProxySource
+
+    for name in ("execute", "check_password", "_send", "_poll"):
+        assert getattr(PytbossBleProxySource, name) is getattr(PytbossBleSource, name)
+    text = Path(pytboss_ble_proxy.__file__).read_text()
+    assert "run_command" not in text and "Command(" not in text
+    proxy = PytbossBleProxySource(
+        model="PB850PS2", device_name="PBL-1", password="", poll_seconds=30
+    )
+    assert proxy.commands.timeout >= 30

@@ -342,6 +342,10 @@ def test_secrets_are_never_returned(tmp_path, monkeypatch):
         {"poll_seconds": 3, "ntfy_enabled": "sometimes"},
         {"poll_seconds": 3, "stale_after_seconds": 0},
         {"poll_seconds": 3, "ble_adapter": "../hci0"},
+        {"poll_seconds": 3, "ble_proxy_host": "proxy:port"},
+        {"poll_seconds": 3, "ble_proxy_key": "not-a-key"},
+        # Valid base64, but 16 bytes: ESPHome's keys are 32.
+        {"poll_seconds": 3, "ble_proxy_key": "AAAAAAAAAAAAAAAAAAAAAA=="},
         {"poll_seconds": 0},
         {"poll_seconds": None},
         {"model": ""},
@@ -749,3 +753,61 @@ def test_saving_settings_does_not_resend_active_alerts(tmp_path, monkeypatch):
         client.put("/api/probe-targets", json={"probe1": 135})
         client.portal.call(app.state.hub.publish, app.state.hub.current)
         assert wait_for_sends(2) == ["probe1_target", "probe1_target"]
+
+
+PROXY_KEY = "3q2+796tvu/erb7v3q2+796tvu/erb7v3q2+796tvu8="  # 32 bytes, made up
+
+
+def test_proxy_settings_round_trip_and_the_key_stays_secret(tmp_path, monkeypatch):
+    monkeypatch.setenv("SMOKESTACK_BLE_PROXY_HOST", "192.168.1.107")
+    with TestClient(create_app(_settings(tmp_path))) as client:
+        field = _fields(client.get("/api/settings").json())["ble_proxy_host"]
+        assert field["origin"] == "env"
+        response = client.put(
+            "/api/settings",
+            json={"ble_proxy_host": " proxy.local:6054 ", "ble_proxy_key": PROXY_KEY},
+        )
+        get = client.get("/api/settings")
+
+    assert response.status_code == 200
+    for payload in (response, get):
+        assert PROXY_KEY not in payload.text
+    fields = _fields(get.json())
+    assert (fields["ble_proxy_host"]["value"], fields["ble_proxy_host"]["env"]) == (
+        "proxy.local:6054",
+        "SMOKESTACK_BLE_PROXY_HOST",
+    )
+    assert fields["ble_proxy_key"] == {
+        "name": "ble_proxy_key",
+        "env": "SMOKESTACK_BLE_PROXY_KEY",
+        "value": {"set": True},
+        "origin": "ui",
+        "secret": True,
+    }
+    app = create_app(_settings(tmp_path))
+    assert app.state.settings.ble_proxy_host == "proxy.local:6054"
+    assert app.state.settings.ble_proxy_key == PROXY_KEY
+
+    with TestClient(app) as client:
+        response = client.put("/api/settings", json={"ble_proxy_key": ""})
+    assert response.status_code == 200
+    assert app.state.settings.ble_proxy_key == ""
+
+
+def test_switching_to_the_proxy_needs_its_address(tmp_path, monkeypatch):
+    monkeypatch.setattr(
+        overrides, "available_sources", lambda: ("fake", "http", "ble_proxy")
+    )
+    app = create_app(_settings(tmp_path, device_name="PBL-1"))
+    with TestClient(app) as client:
+        response = client.put("/api/settings", json={"source": "ble_proxy"})
+        assert response.status_code == 422
+        assert "ble_proxy_host" in response.text
+
+        response = client.put(
+            "/api/settings",
+            json={"source": "ble_proxy", "ble_proxy_host": "192.168.1.107"},
+        )
+    assert response.status_code == 200
+    assert app.state.settings.source == "ble_proxy"
+    assert app.state.runtime.collector.source.name == "ble_proxy"

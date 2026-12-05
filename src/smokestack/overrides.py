@@ -6,6 +6,8 @@ overrides, which live in the SQLite DB in the data dir.
 
 from __future__ import annotations
 
+import base64
+import binascii
 import logging
 from typing import Any, Literal
 
@@ -24,7 +26,7 @@ from smokestack.runtime import available_sources, make_source
 logger = logging.getLogger(__name__)
 
 # Changing any of these can leave the chosen source without what it needs.
-_SOURCE_FIELDS = frozenset({"source", "host", "device_name"})
+_SOURCE_FIELDS = frozenset({"source", "host", "device_name", "ble_proxy_host"})
 
 
 class SettingsUpdate(BaseModel):
@@ -40,6 +42,8 @@ class SettingsUpdate(BaseModel):
     # Not checked against the adapters present now: a saved USB dongle that is
     # unplugged at startup should stay saved.
     ble_adapter: str = Field(default=None, pattern=r"^(hci\d+)?$")
+    ble_proxy_host: str = Field(default=None)
+    ble_proxy_key: str = Field(default=None)
     password: str = Field(default=None)
     poll_seconds: float = Field(default=None, gt=0, le=3600)
     stale_after_seconds: int = Field(default=None, ge=1, le=86400)
@@ -71,10 +75,37 @@ class SettingsUpdate(BaseModel):
             )
         return value
 
-    @field_validator("host", "device_name", "mqtt_host", "ntfy_url")
+    @field_validator(
+        "host", "device_name", "ble_proxy_host", "ble_proxy_key", "mqtt_host", "ntfy_url"
+    )
     @classmethod
     def _strip(cls, value: str) -> str:
         return value.strip()
+
+    @field_validator("ble_proxy_host")
+    @classmethod
+    def _proxy_host(cls, value: str) -> str:
+        if value:
+            from smokestack.sources.ble_proxy import parse_host
+
+            parse_host(value)
+        return value
+
+    @field_validator("ble_proxy_key")
+    @classmethod
+    def _proxy_key(cls, value: str) -> str:
+        # ESPHome's API key: 32 bytes, base64. Checked here so a typo fails
+        # on save, not on every connection attempt.
+        if value:
+            try:
+                key = base64.b64decode(value, validate=True)
+            except binascii.Error:
+                key = b""
+            if len(key) != 32:
+                raise ValueError(
+                    "ble_proxy_key must be the proxy's base64 API encryption key"
+                )
+        return value
 
     @field_validator("ntfy_url")
     @classmethod

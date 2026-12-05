@@ -74,3 +74,24 @@ def test_ble_is_offered_only_with_the_bus(monkeypatch, fresh_sources):
     available_sources.cache_clear()
     monkeypatch.setattr(runtime, "system_bus_reachable", lambda: True)
     assert "ble" in available_sources()
+
+
+def test_the_proxy_source_is_offered_with_its_extra_and_without_the_bus(
+    monkeypatch, fresh_sources
+):
+    """It reaches the grill over the network, so the host's D-Bus doesn't
+    matter, but it needs the ble-proxy extra."""
+    pytest.importorskip("bleak_esphome")
+    monkeypatch.setattr(runtime, "system_bus_reachable", lambda: False)
+    assert "ble_proxy" in available_sources()
+
+    available_sources.cache_clear()
+    real_import = runtime.importlib.import_module
+
+    def without_extra(name):
+        if name == "bleak_esphome":
+            raise ImportError(name)
+        return real_import(name)
+
+    monkeypatch.setattr(runtime.importlib, "import_module", without_extra)
+    assert "ble_proxy" not in available_sources()

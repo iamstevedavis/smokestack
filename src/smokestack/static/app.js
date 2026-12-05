@@ -15,7 +15,7 @@
   const TABLE_ROWS = 60;
 
   // The user-facing names for the bridge's sources.
-  const SOURCE_LABELS = { http: "WiFi", ble: "Bluetooth", fake: "Demo" };
+  const SOURCE_LABELS = { http: "WiFi", ble: "Bluetooth", ble_proxy: "Bluetooth proxy", fake: "Demo" };
 
   const SERIES = [
     { key: "grill", field: "grillTemp", label: "Grill", short: "Grill", color: "--series-grill" },
@@ -1644,8 +1644,8 @@
 
   // Settings -------------------------------------------------------------
 
-  const SOURCE_HINTS = { http: "Local network", ble: "Bluetooth radio", fake: "Sample data" };
-  const SOURCE_ORDER = ["http", "ble", "fake"];
+  const SOURCE_HINTS = { http: "Local network", ble: "Bluetooth radio", ble_proxy: "ESPHome proxy", fake: "Sample data" };
+  const SOURCE_ORDER = ["http", "ble", "ble_proxy", "fake"];
   const LOG_LEVELS = ["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"];
   const APPLY_WATCH_MS = 30000;
   const PASSWORD_MIN_LENGTH = 8;
@@ -1659,15 +1659,17 @@
     { id: "system", label: "System" },
   ];
 
-  const CONNECTION_FIELDS = new Set(["source", "host", "device_name", "ble_adapter", "password"]);
+  const CONNECTION_FIELDS = new Set(["source", "host", "device_name", "ble_adapter", "ble_proxy_host", "ble_proxy_key", "password"]);
 
   // type: text | number | int | bool | secret | source | log | adapter
   const SETTING_META = {
-    source: { label: "Source", type: "source", hint: "Bluetooth is listed only when the bridge can reach the host's Bluetooth (a Linux host running bluetoothd)." },
+    source: { label: "Source", type: "source", hint: "Bluetooth is listed only when the bridge can reach the host's Bluetooth (a Linux host running bluetoothd). Bluetooth proxy reaches the grill through an ESPHome Bluetooth Proxy on the network instead." },
     model: { label: "Grill model", type: "text" },
     host: { label: "Grill address", type: "text", hint: "IP or host:port of the grill." },
     device_name: { label: "Bluetooth name", type: "text" },
     ble_adapter: { label: "Bluetooth adapter", type: "adapter", hint: "On a host with more than one adapter, pick the one with the best range. Lists the adapters the bridge can see now." },
+    ble_proxy_host: { label: "Proxy address", type: "text", hint: "IP or host name of the ESPHome Bluetooth Proxy, optionally with :port (6053 by default)." },
+    ble_proxy_key: { label: "Proxy encryption key", type: "secret", hint: "The API encryption key from the proxy's ESPHome config. Leave empty if it has none." },
     password: { label: "Grill password", type: "secret", hint: "The password the bridge uses to talk to the grill. Saving it here also ends a password change the bridge hasn't settled." },
     poll_seconds: { label: "Poll every", type: "number", unit: "s", min: 0.1, step: 1, snap: false },
     stale_after_seconds: { label: "Stale after", type: "int", unit: "s", min: 1, step: 1 },
@@ -1692,15 +1694,17 @@
   // The source each field belongs to. Poll and stale apply to every source.
   const SETTING_SOURCES = {
     host: ["http"],
-    model: ["http", "ble"],
-    password: ["http", "ble"],
-    device_name: ["ble"],
+    model: ["http", "ble", "ble_proxy"],
+    password: ["http", "ble", "ble_proxy"],
+    device_name: ["ble", "ble_proxy"],
     ble_adapter: ["ble"],
+    ble_proxy_host: ["ble_proxy"],
+    ble_proxy_key: ["ble_proxy"],
   };
 
-  // The field a source can't be saved without. Choosing one of these sources
+  // The fields a source can't be saved without. Choosing one of these sources
   // shows its fields first so they can be filled in before the switch.
-  const SOURCE_REQUIRED = { http: "host", ble: "device_name" };
+  const SOURCE_REQUIRED = { http: ["host"], ble: ["device_name"], ble_proxy: ["ble_proxy_host", "device_name"] };
 
   // The switch whose off state folds these fields away.
   const SETTING_DEPENDS_ON = {
@@ -1763,9 +1767,13 @@
     return settings.draftSource || sourceValue();
   }
 
+  // The first field `name` still needs, or null when it has them all.
+  function missingSourceField(name) {
+    return (SOURCE_REQUIRED[name] || []).find((field) => !fieldValue(field)) || null;
+  }
+
   function sourceReady(name) {
-    const required = SOURCE_REQUIRED[name];
-    return !required || Boolean(fieldValue(required));
+    return !missingSourceField(name);
   }
 
   function alertsOn() {
@@ -2204,7 +2212,7 @@
     settings.draftSource = name;
     syncSourceSelection();
     if (!sourceReady(name)) {
-      const required = SOURCE_REQUIRED[name];
+      const required = missingSourceField(name);
       const field = required && settings.fields[required];
       const label = field ? fieldMeta(field).label.toLowerCase() : "connection details";
       showFieldError("source", "Set the " + label + " first.");
@@ -2642,7 +2650,7 @@
     panel.append(connection);
     // The model and grill password only apply to a real source, not Demo.
     const grillBlock = el("div", { className: "settings-block" });
-    grillBlock.dataset.sources = "http ble";
+    grillBlock.dataset.sources = "http ble ble_proxy";
     grillBlock.append(
       el("span", { className: "section-label", textContent: "Grill" }),
       cardFor(["model", "password"]),
