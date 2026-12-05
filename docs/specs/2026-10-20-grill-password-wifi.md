@@ -1,8 +1,9 @@
 # Grill Password and WiFi Design
 
 Status: **approved** by the owner on 2026-10-21 (issue #54). The password
-change is built (see [Implementation](#implementation)); the WiFi move
-follows once the unknowns below have been answered at the grill.
+change is built (see [Implementation](#implementation)). The WiFi move's
+commands were approved on 2026-12-04 (#84); the move itself is built once
+unknowns 1 and 2 below have been answered at the grill.
 
 ## Goal
 
@@ -185,6 +186,31 @@ A short read-only session at the grill (`list_rpcs()`, `Sys.GetInfo`, a
 scan) answers 3. The rest need one deliberate test of each, with the vendor
 app at hand to recover.
 
+**Read-only session, 2026-12-04** (over the grill's local HTTP RPC, then
+`Sys.GetInfo` and `RPC.List` again over Bluetooth through the ESPHome proxy):
+
+- Unknown 3 is answered for the firmware: `Sys.GetInfo` has a `wifi` block
+  with `ssid`, `status` (`got ip` while joined), `sta_ip` and `ap_ip`. So the
+  station's SSID and address can be read, and the success test in step 7 is
+  possible. Confirmed over Bluetooth, the transport the move uses: the same
+  `wifi` block, and the same 51 methods.
+- `RPC.List` returns 51 methods, including every call the design needs:
+  `PB.SetWifiCredentials`, `Config.Save`, `Sys.Reboot`, `PBL.StartWifiScan`
+  and `PBL.GetWifiScanStatus`.
+- The loader scan returned 34 networks. Each entry has `ssid`, `bssid`,
+  `channel`, `rssi` and `authMode` (a number), which is what the scan list in
+  step 1 needs.
+- The grill also serves `Wifi.Scan`, `Wifi.SetupSTA` and `Wifi.SetupAP`.
+  `Wifi.SetupSTA` is Mongoose OS's own call to join a network; if unknown 1
+  shows that `PB.SetWifiCredentials` only takes effect after a restart, it
+  may be an alternative. It is not part of the design or any approval.
+- Unknowns 1 and 2 still need one deliberate test each at the grill, with the
+  vendor app at hand. They send `PB.SetWifiCredentials` and `Sys.Reboot`, so
+  they wait for the owner's approval of the WiFi move's commands.
+  `scripts/wifi_move_check.py` runs both: it moves the grill to a test
+  network without saving, watches the station for 60 s, restarts the module
+  and checks it is back on the original network (restoring it if not).
+
 ## Decisions for the owner
 
 Answered by the owner on 2026-10-21:
@@ -198,6 +224,13 @@ Answered by the owner on 2026-10-21:
    module (recommended).
 4. The password change is approved and built first; the WiFi move waits
    until the unknowns below have been answered at the grill (recommended).
+
+Answered by the owner on 2026-12-04 (#84):
+
+5. The WiFi move's commands are approved: the loader scan
+   (`PBL.StartWifiScan`, `PBL.GetWifiScanStatus`), `PB.SetWifiCredentials`
+   and `Config.Save` (without its own restart), with `Sys.Reboot`, already
+   approved, as the undo. Nothing else from `Config.Set` or `Wifi.*`.
 
 ## Implementation
 
