@@ -6,6 +6,8 @@
 # Bluetooth needs a Linux host with an adapter and bluetoothd running; the
 # bridge reaches the host's BlueZ over the host's D-Bus. Elsewhere (Docker
 # Desktop, a NAS without Bluetooth) the panel just doesn't offer it.
+# The ble_proxy source reaches the grill through an ESPHome Bluetooth Proxy
+# over the network instead, and needs none of the D-Bus setup below.
 #
 # Deploying from git with Dockhand, Portainer or similar: point the stack at
 # this file with the repo root as the context and building on deploy turned
@@ -44,6 +46,9 @@ services:
       PITBOSS_PASSWORD: ${PITBOSS_PASSWORD:-}
       # e.g. hci1 on a host with more than one adapter; empty uses the default.
       SMOKESTACK_BLE_ADAPTER: ${SMOKESTACK_BLE_ADAPTER:-}
+      # For ble_proxy: the proxy's host[:port], and its API key if it has one.
+      SMOKESTACK_BLE_PROXY_HOST: ${SMOKESTACK_BLE_PROXY_HOST:-}
+      SMOKESTACK_BLE_PROXY_KEY: ${SMOKESTACK_BLE_PROXY_KEY:-}
       SMOKESTACK_DB: /data/smokestack.sqlite
       SMOKESTACK_POLL_SECONDS: ${SMOKESTACK_POLL_SECONDS:-2}
       SMOKESTACK_STALE_AFTER_SECONDS: ${SMOKESTACK_STALE_AFTER_SECONDS:-30}

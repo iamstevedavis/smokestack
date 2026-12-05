@@ -1,6 +1,9 @@
 # Bluetooth (BLE) setup
 
 The WiFi source is simpler; use BLE only if your grill has no local HTTP server.
+If the server running Smokestack is out of Bluetooth range of the grill, an
+ESP32 near the grill can relay Bluetooth over the network: see
+[Through an ESPHome Bluetooth Proxy](#through-an-esphome-bluetooth-proxy).
 
 ## Docker
 
@@ -157,3 +160,72 @@ the bridge keeps retrying.
 `setup.sh` and a plain `bluetoothctl scan on` scan with the default adapter.
 To scan with another one, run `bluetoothctl`, then `select <address>` and
 `scan on`.
+
+## Through an ESPHome Bluetooth Proxy
+
+When the host's adapter can't reach the grill, an
+[ESPHome Bluetooth Proxy](https://esphome.io/components/bluetooth_proxy.html)
+can: an ESP32 placed near the grill that relays Bluetooth over WiFi. The
+`ble_proxy` source scans and connects through it. Readings, grill control and
+the grill password work as they do over `ble`.
+
+The proxy has to be able to make connections, not just listen. Its ESPHome
+config needs at least:
+
+```yaml
+esp32_ble_tracker:
+
+bluetooth_proxy:
+  active: true
+
+api:
+  # Optional. If it is set, give Smokestack the same key.
+  encryption:
+    key: !secret api_key
+```
+
+The stock Bluetooth Proxy firmware from ESPHome's web installer already has
+`active: true`. A proxy without it is refused with an error saying so.
+
+Then choose **Bluetooth proxy** under **Settings → Grill → Source**, fill in
+the **Proxy address** and the **Bluetooth name**, and the **Proxy encryption
+key** if the proxy has one. Or set it in `.env`:
+
+```bash
+PITBOSS_SOURCE=ble_proxy
+PITBOSS_DEVICE_NAME=PBL-...
+SMOKESTACK_BLE_PROXY_HOST=192.168.1.60
+# Only if the proxy's config sets api: encryption: key:
+SMOKESTACK_BLE_PROXY_KEY=
+```
+
+`SMOKESTACK_BLE_PROXY_HOST` takes an IP or host name, with `:port` if the
+proxy's API isn't on ESPHome's usual 6053.
+
+This source talks to the proxy over the network, so it needs no Bluetooth on
+the host: no adapter, no `bluetoothd`, no `/run/dbus` mount (keeping the mount
+does no harm). It works from Docker Desktop or a NAS too.
+`SMOKESTACK_BLE_ADAPTER` doesn't apply to it. It needs the `ble-proxy` extra,
+which the Docker image includes; from source, install it with
+`python -m pip install -e ".[ble-proxy]"`. Without it the panel doesn't offer
+the source.
+
+The grill takes one Bluetooth connection at a time. Close the Pit Boss app,
+and don't let anything else connect to the grill through the same proxy.
+Home Assistant using the same proxy is fine: ESPHome accepts several API
+clients, and Home Assistant only listens unless an integration connects to
+the grill.
+
+The grill only needs to be in range of the proxy. In testing, a grill the
+proxy saw at -87 to -89 dBm connected and read reliably.
+
+When something is wrong, the error shows in the log and as `last_error` in
+`/api/health`, and the bridge keeps retrying:
+
+| Error | Check |
+| --- | --- |
+| Can't reach the Bluetooth proxy at `host:port` | The proxy is powered, on the network, and the address is right |
+| The proxy rejected the encryption key | `SMOKESTACK_BLE_PROXY_KEY` matches the proxy's `api: encryption: key:` |
+| The proxy has no encryption key, but `SMOKESTACK_BLE_PROXY_KEY` is set | Clear the setting, or add the key to the proxy |
+| The device only listens; it can't connect to the grill | Set `active: true` under `bluetooth_proxy:` |
+| The proxy hasn't seen `PBL-...` | The grill is on and in range of the proxy, the name is right, and the phone app is closed |

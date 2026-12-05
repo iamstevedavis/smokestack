@@ -43,7 +43,9 @@ Runs on any always-on machine (NAS, mini-PC, Raspberry Pi). No Bluetooth adapter
 doesn't serve local HTTP and needs [Bluetooth](docs/ble.md) instead: on a
 Linux host with Bluetooth, the same container can use it. Pick **Bluetooth**
 under **Settings → Grill → Source**, or set `PITBOSS_SOURCE=ble` and
-`PITBOSS_DEVICE_NAME` in `.env`.
+`PITBOSS_DEVICE_NAME` in `.env`. If the server is out of Bluetooth range of
+the grill, an [ESPHome Bluetooth Proxy](docs/ble.md#through-an-esphome-bluetooth-proxy)
+near the grill can relay it.
 
 No grill handy? Try the fake source: `PITBOSS_SOURCE=fake docker compose up -d`.
 
@@ -65,12 +67,14 @@ Set these in `.env` (Docker) or the environment. Settings for the grill start wi
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `PITBOSS_SOURCE` | `fake` (`http` in Docker Compose) | `http` (WiFi), `ble` or `fake` |
+| `PITBOSS_SOURCE` | `fake` (`http` in Docker Compose) | `http` (WiFi), `ble`, `ble_proxy` (Bluetooth through an ESPHome proxy) or `fake` |
 | `PITBOSS_HOST` | | Grill LAN address for `http`, `host` or `host:port` |
-| `PITBOSS_DEVICE_NAME` | | BLE device name for `ble` |
+| `PITBOSS_DEVICE_NAME` | | BLE device name for `ble` and `ble_proxy` |
 | `PITBOSS_PASSWORD` | | Grill password, if set |
 | `PITBOSS_MODEL` | `PB850PS2` | Grill model |
 | `SMOKESTACK_BLE_ADAPTER` | | Bluetooth adapter for `ble`, e.g. `hci1`, on hosts with more than one ([details](docs/ble.md#choosing-the-bluetooth-adapter)). Empty uses the system default |
+| `SMOKESTACK_BLE_PROXY_HOST` | | ESPHome Bluetooth Proxy for `ble_proxy`, `host` or `host:port` (port 6053 by default) ([details](docs/ble.md#through-an-esphome-bluetooth-proxy)) |
+| `SMOKESTACK_BLE_PROXY_KEY` | | The proxy's API encryption key, if it has one |
 | `SMOKESTACK_DB` | `data/smokestack.sqlite` | SQLite path (`/data/smokestack.sqlite` in Docker) |
 | `SMOKESTACK_POLL_SECONDS` | `2` | Polling interval |
 | `SMOKESTACK_STALE_AFTER_SECONDS` | `30` | Age at which a reading counts as stale |
