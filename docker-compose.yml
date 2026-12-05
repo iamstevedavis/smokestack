@@ -6,6 +6,12 @@
 # Bluetooth needs a Linux host with an adapter and bluetoothd running; the
 # bridge reaches the host's BlueZ over the host's D-Bus. Elsewhere (Docker
 # Desktop, a NAS without Bluetooth) the panel just doesn't offer it.
+#
+# Deploying from git with Dockhand, Portainer or similar: point the stack at
+# this file with the repo root as the context and building on deploy turned
+# on, so it runs the branch you pick. Those tools pass the stack's variables
+# for the ${...} below rather than a .env file, which is why the settings
+# are listed here. See docs/docker.md.
 services:
   smokestack:
     build:
@@ -29,6 +35,7 @@ services:
       - path: .env
         required: false
     environment:
+      TZ: ${TZ:-}
       SMOKESTACK_RUN_AS: ${SMOKESTACK_RUN_AS:-65534:65534}
       PITBOSS_SOURCE: ${PITBOSS_SOURCE:-http}
       PITBOSS_MODEL: ${PITBOSS_MODEL:-PB850PS2}
@@ -40,10 +47,20 @@ services:
       SMOKESTACK_DB: /data/smokestack.sqlite
       SMOKESTACK_POLL_SECONDS: ${SMOKESTACK_POLL_SECONDS:-2}
       SMOKESTACK_STALE_AFTER_SECONDS: ${SMOKESTACK_STALE_AFTER_SECONDS:-30}
+      SMOKESTACK_ENABLE_CONTROL: ${SMOKESTACK_ENABLE_CONTROL:-}
+      # Alerts, e.g. https://ntfy.sh/your-topic, and a token if ntfy needs one.
+      SMOKESTACK_NTFY_URL: ${SMOKESTACK_NTFY_URL:-}
+      SMOKESTACK_NTFY_TOKEN: ${SMOKESTACK_NTFY_TOKEN:-}
+      # Home Assistant: your MQTT broker. An empty host leaves publishing off.
+      SMOKESTACK_MQTT_HOST: ${SMOKESTACK_MQTT_HOST:-}
+      SMOKESTACK_MQTT_USER: ${SMOKESTACK_MQTT_USER:-}
+      SMOKESTACK_MQTT_PASSWORD: ${SMOKESTACK_MQTT_PASSWORD:-}
     ports:
       - "${SMOKESTACK_PORT:-8000}:8000"
     volumes:
-      - smokestack-data:/data
+      # The database. A named volume by default; set SMOKESTACK_DATA_DIR to a
+      # host folder (e.g. /srv/smokestack) to keep it there instead.
+      - ${SMOKESTACK_DATA_DIR:-smokestack-data}:/data
       # The host's D-Bus directory, for its system bus socket: no host
       # networking or other host access. The directory rather than the socket
       # itself, so a restarted dbus-daemon's new socket shows up; on a host

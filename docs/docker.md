@@ -31,3 +31,27 @@ The first line asks compose for the volume's real name, `<project>_smokestack-da
 The project defaults to the clone's folder name, so a clone from before the
 rename uses `smoker_smokestack-data` and a new one `smokestack_smokestack-data`. Run
 the commands from the clone's folder.
+
+**Keep the database in a host folder** instead of the named volume: set
+`SMOKESTACK_DATA_DIR` to the folder, e.g. `SMOKESTACK_DATA_DIR=/srv/smokestack`.
+The entrypoint hands it to `nobody` on start, as it does the volume. Back it
+up by copying the folder while the container is stopped.
+
+## Deploying from git (Dockhand, Portainer)
+
+Tools that deploy a compose file from a git repository can run Smokestack
+straight from this repo, and from any branch, for example to try a pull
+request before it is merged:
+
+- Repository: `https://github.com/iamstevedavis/smokestack.git`, the branch
+  to run (`master` for the latest code).
+- Compose file: `docker-compose.yml`, with the repository root as the
+  context directory, so the image builds from the checked-out source.
+- Turn on building images on deploy (`--build`). Pulling first isn't needed:
+  the build replaces the published image.
+- Set the settings as the stack's environment variables, the same names as
+  in `.env`: these tools fill in the `${...}` in `docker-compose.yml` from
+  them, and don't read a `.env` file. Add `SMOKESTACK_DATA_DIR` to keep the
+  database in a host folder.
+
+Every deploy builds the image on the host, which takes a minute or two.
