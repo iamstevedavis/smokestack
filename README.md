@@ -48,7 +48,7 @@ under **Settings → Grill → Source**, or set `PITBOSS_SOURCE=ble` and
 No grill handy? Try the fake source: `PITBOSS_SOURCE=fake docker compose up -d`.
 
 - To build from source instead, add `--build` to `docker compose up`.
-- Data lives on the `smokestack-data` volume. Upgrading, backup and migration: [docs/docker.md](docs/docker.md).
+- Data lives on the `smokestack-data` volume, or a host folder with `SMOKESTACK_DATA_DIR`. Upgrading, backup, migration and deploying from git (Dockhand, Portainer): [docs/docker.md](docs/docker.md).
 
 ## Security
 
