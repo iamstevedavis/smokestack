@@ -181,8 +181,10 @@ the last command, its time, and its result until replaced, with a spinner
 while confirming. Every result state has its own wording: `confirmed`,
 `unconfirmed`, `failed`, and `already_applied` ("The grill was already off" /
 "already set to 250 F"; nothing was sent), which also clears the spinner. The
-control buttons are disabled while the source is stale. Set temperature is
-also disabled while the grill is off, with a note to turn it on at the grill.
+control buttons are disabled while the source is stale. Set temperature and
+Turn off are also disabled while the grill is off, with a note to turn it on
+at the grill (#82, #97); the API still answers `already_applied` for a
+turn-off sent to a grill that is off.
 
 ## Testing without a live fire
 
